@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Memory Athlete</title>
+<meta name="claude:search" content="Memory sports trainer in Uzbek and English. Memorize random digits, binary numbers, playing cards, words, or names with Pexels portrait photos, or dates and mixed symbols against a timer, recall them, and see accuracy, speed, records and history.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:light;--bg:#eef5f5;--card:#fff;--ink:#0c2d3a;--mute:#4f6b74;--line:#c4d9da;--acc:#00757c;--on:#fff;--red:#b3261e}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#08202a;--card:#0f2e3a;--ink:#e8f4f3;--mute:#99b8bc;--line:#24505c;--acc:#4fd0c9;--on:#06232a;--red:#ff8f85}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#08202a;--card:#0f2e3a;--ink:#e8f4f3;--mute:#99b8bc;--line:#24505c;--acc:#4fd0c9;--on:#06232a;--red:#ff8f85}
+*{box-sizing:inherit}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:16px}h1{font-size:1.5rem}h2{font-size:1.15rem;margin-top:28px}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+button,select,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+button{cursor:pointer}.go{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:700}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pick button{padding:20px 6px}.pick b{display:block;font:700 1.8rem ui-monospace,monospace}
+.pick [aria-pressed=true]{border:3px solid var(--acc)}
+label{display:block;margin:12px 0}label>*{display:block;width:100%;margin-top:4px}
+.seq{font:700 2rem/1.8 ui-monospace,monospace;word-spacing:.5em;overflow-wrap:anywhere;text-align:center;background:var(--card);border-radius:12px;padding:16px;min-height:150px}
+.time{font:700 2rem ui-monospace,monospace;text-align:right}
+textarea{width:100%;min-height:160px;font:1.4rem ui-monospace,monospace}
+.deck{display:grid;grid-template-columns:repeat(13,minmax(40px,1fr));gap:4px;overflow-x:auto}.deck button{padding:8px 0}
+.r{color:var(--red)}.bad{color:var(--red);text-decoration:underline}.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+</style>
+</head>
+<body><main id="app"></main>
+<script>
+/*LOGIC*/
+const SUITS=['♠','♥','♦','♣'],RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const deck=()=>SUITS.flatMap(s=>RANKS.map(r=>r+s));
+function shuffle(a,rnd=Math.random){for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function generate(type,n){if(type==='cards')return Array.from({length:n},()=>shuffle(deck())).flat();if(type==='random'){const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789#@%$*+=?';return Array.from({length:n},()=>c[Math.floor(Math.random()*c.length)])}const b=type==='binary'?2:10;return Array.from({length:n},()=>String(Math.floor(Math.random()*b)))}
+function score(target,answer,secs){const correct=target.filter((x,i)=>answer[i]===x).length;return{correct,total:target.length,wrong:target.length-correct,accuracy:Math.round(correct/target.length*1000)/10,speed:Math.round(correct/Math.max(secs,1)*600)/10}}
+const dayKey=d=>{d=new Date(d);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function streak(dates,now=new Date()){const s=new Set(dates.map(dayKey)),d=new Date(now);if(!s.has(dayKey(d)))d.setDate(d.getDate()-1);let n=0;while(s.has(dayKey(d))){n++;d.setDate(d.getDate()-1)}return n}
+const W=s=>s.split(' ');
+const NAMES={m:[W('Azizbek Sardor Javohir Behruz Diyor Jasur Bekzod Otabek Sherzod Akmal Rustam Timur Ulug‘bek Shoxrux Dilshod Farrux'),W('Islomjon Abdurahmon Mirjalol Sanjarbek Nodirbek Xurshid Elyor Doniyor Muzaffar Ravshan Zafar Shavkat Oybek Alisher Jahongir Umid')],f:[W('Madina Dilnoza Mohira Sevara Shahnoza Nigora Gulnora Zilola Malika Kamola Feruza Nilufar Dildora Umida Shahzoda Ziyoda'),W('Mohinur Sarvinoz Gulchehra Iroda Charos Barno Muqaddas Nargiza Ozoda Ra’no Lola Maftuna Sitora Mahliyo Durdona Xurshida')]};
+const SUR=W('Karimov Abdullayev Tursunov Ismoilov Rahimov Yusupov Aliyev Qodirov Mirzayev Ergashev Sobirov Nazarov Hamidov Usmonov Sharipov Saidov');
+const INTL={m:W('James Daniel Lucas Mateo Kenji Omar Ivan Pierre Marco Arjun Samuel Noah David Carlos Ahmed Hans'),f:W('Emma Sofia Olivia Yuki Amara Elena Chloe Lucia Priya Fatima Anna Grace Mia Laura Ines Hana')},INTLSUR=W('Smith Garcia Tanaka Muller Rossi Silva Novak Dubois Khan Jensen');
+function addPortraits(list,photos,g,rnd=Math.random){const ids=new Set(list.map(p=>p.id)),used=new Set(list.map(p=>p.first+' '+p.last)),by={};list.forEach(p=>by[p.by]=(by[p.by]||0)+1);let added=0;
+for(const x of photos){if(ids.has(x.id)||by[x.photographer]>=2)continue;const uz=list.length%3<2,pickOne=a=>a[Math.floor(rnd()*a.length)];let first,last,k=0;do{first=pickOne(uz?NAMES[g].flat():INTL[g]);last=uz?pickOne(SUR)+(g==='f'?'a':''):pickOne(INTLSUR)}while(used.has(first+' '+last)&&++k<200);if(used.has(first+' '+last))continue;
+used.add(first+' '+last);ids.add(x.id);by[x.photographer]=(by[x.photographer]||0)+1;list.push({id:x.id,g,first,last,uz,src:x.src.medium,url:x.url,by:x.photographer,used:0});added++}return added}
+function choose(list,n,full,origin,rnd=Math.random){const seen=new Set();return shuffle(list.filter(p=>!p.hidden&&(!origin||(origin==='uz')===p.uz)),rnd).sort((a,b)=>a.used-b.used).filter(p=>{const k=full?p.first+' '+p.last:p.first;return!seen.has(k)&&seen.add(k)}).slice(0,n)}
+const EVENTS=[[1220,'Mo‘g‘ullar Samarqandni egalladi','Mongols take Samarkand'],[1336,'Amir Temur tug‘ildi','Amir Temur is born'],[1370,'Temur hokimiyatga keldi','Temur comes to power'],[1394,'Ulug‘bek tug‘ildi','Ulugh Beg is born'],[1441,'Alisher Navoiy tug‘ildi','Alisher Navoi is born'],[1483,'Bobur tug‘ildi','Babur is born'],[1492,'Kolumb Amerikaga yetdi','Columbus reaches America'],[1526,'Panipat jangi (Bobur)','Babur wins at Panipat'],[1789,'Fransuz inqilobi boshlandi','French Revolution begins'],[1903,'Aka-uka Raytlar parvozi','Wright brothers fly'],[1914,'Birinchi jahon urushi boshlandi','First World War begins'],[1945,'Ikkinchi jahon urushi tugadi','Second World War ends'],[1961,'Gagarin koinotga uchdi','Gagarin flies into space'],[1966,'Toshkent zilzilasi','Tashkent earthquake'],[1969,'Inson Oyga qadam qo‘ydi','First Moon landing'],[1989,'Berlin devori quladi','Berlin Wall falls'],[1991,'O‘zbekiston mustaqil bo‘ldi','Uzbekistan becomes independent'],[1992,'O‘zbekiston Konstitutsiyasi qabul qilindi','Constitution of Uzbekistan adopted'],[1994,'So‘m muomalaga kiritildi','The som is introduced']];
+const WHO={uz:[W('Baliqchi Shifokor Rassom Uchuvchi Bog‘bon Oshpaz'),['oltin kalit topdi','ko‘prik qurdi','poygada yutdi','kitob yozdi','sirli xat oldi']],en:[W('Fisherman Doctor Painter Pilot Gardener Chef'),['finds a golden key','builds a bridge','wins a race','writes a book','gets a secret letter']]};
+function dates(n,mode,lang,rnd=Math.random){if(mode!=='made')return shuffle([...EVENTS],rnd).slice(0,n).map(e=>({year:String(e[0]),text:e[lang==='uz'?1:2]}));
+const texts=shuffle(WHO[lang][0].flatMap(a=>WHO[lang][1].map(b=>a+' '+b)),rnd).slice(0,n),years=new Set();while(years.size<texts.length)years.add(String(1000+Math.floor(rnd()*1100)));return[...years].map((year,i)=>({year,text:texts[i]}))}
+const WORDS={uz:[W('olma kitob daryo tog‘ uy non suv quyosh oy yulduz daraxt gul qush ot it mushuk baliq mashina eshik deraza stol stul qalam daftar soat telefon kalit piyola choynak gilam yostiq ko‘prik bozor maktab shahar qishloq bulut yomg‘ir qor shamol tarvuz qovun uzum anor nok sabzi piyoz guruch osh tuz shakar asal sut tuxum do‘ppi etik ko‘ylak qaychi igna arqon'),W('erkinlik umid sabr mehr adolat hurmat xotira orzu baxt kuch vaqt fikr sir tinchlik mehnat ilm haqiqat vijdon jasorat do‘stlik ishonch g‘urur sadoqat donolik qadr niyat tajriba imkon maqsad natija')],en:[W('apple book river mountain house bread water sun moon star tree flower bird horse dog cat fish car door window table chair pencil notebook clock phone key cup kettle carpet pillow bridge market school city village cloud rain snow wind melon pumpkin grape lemon pear carrot onion rice soup salt sugar honey milk egg hat boot shirt scissors needle rope ladder'),W('freedom hope patience kindness justice respect memory dream joy strength time thought secret peace labour science truth conscience courage friendship trust pride loyalty wisdom value intention experience chance goal result')]};
+const words=(n,lang,mixed,rnd=Math.random)=>shuffle(mixed?WORDS[lang].flat():[...WORDS[lang][0]],rnd).slice(0,n);
+const norm=x=>(x||'').trim().toLowerCase().replace(/[‘’'`ʻʼ]/g,'’').replace(/\s+/g,' ');
+/*END*/
+const T={uz:{digits:'Raqamlar',binary:'Ikkilik',cards:'Kartalar',names:'Ism va yuzlar',dates:'Sanalar',random:'Aralash belgilar',words:'So‘zlar',len:'Elementlar soni (10–1000)',decks:'Dastalar soni (1–5)',memo:'Yodlash vaqti (soniya)',recall:'Eslash vaqti (soniya)',level:'Daraja',levels:['Boshlang‘ich','O‘rta','Yuqori','Ekspert'],view:'Bir ko‘rinishda',all:'Hammasi',start:'Mashqni boshlash',done:'Yodladim',check:'Tekshirish',prev:'Oldingi',next:'Keyingi',stop:'Bekor qilish',undo:'Oxirgisini o‘chirish',type:'Ketma-ketlikni kiriting',res:'Natija',ok:'To‘g‘ri',no:'Xato yoki bo‘sh',acc:'Aniqlik',speed:'To‘g‘ri/daqiqa',home:'Bosh sahifa',stats:'Statistika',count:'Mashqlar soni',streak:'Ketma-ket kunlar',best:'Rekord (to‘g‘ri)',date:'Sana',empty:'Hali mashq yo‘q. Birinchi mashqni boshlang.',theme:'Mavzu',save:'Brauzer natijani saqlay olmadi.',key:'Qizil belgi: xato yoki bo‘sh. Quyida to‘g‘ri ketma-ketlik.'},
+en:{digits:'Numbers',binary:'Binary',cards:'Cards',names:'Names and faces',dates:'Dates',random:'Random sequences',words:'Words',len:'Number of items (10–1000)',decks:'Number of decks (1–5)',memo:'Memorization time (seconds)',recall:'Recall time (seconds)',level:'Level',levels:['Beginner','Intermediate','Advanced','Expert'],view:'Items per view',all:'All',start:'Start training',done:'I’m ready',check:'Check answers',prev:'Previous',next:'Next',stop:'Cancel',undo:'Remove last',type:'Type the sequence',res:'Result',ok:'Correct',no:'Wrong or missing',acc:'Accuracy',speed:'Correct per minute',home:'Home',stats:'Statistics',count:'Sessions',streak:'Day streak',best:'Record (correct)',date:'Date',empty:'No sessions yet. Start your first one.',theme:'Theme',save:'The browser could not save this result.',key:'Red marks a wrong or missing item. The correct sequence is below.'}};
+let data={lang:'uz',theme:'',history:[],cfg:{}},timer,saveFail=false;
+try{Object.assign(data,JSON.parse(localStorage.getItem('memoryAthlete'))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem('memoryAthlete',JSON.stringify(data));saveFail=false}catch(e){saveFail=true}};
+const $=id=>document.getElementById(id),t=k=>T[data.lang][k],TYPES=['digits','binary','cards','names','words','dates','random'];
+const face=c=>`<span class="${/[♥♦]/.test(c)?'r':''}">${c}</span>`;
+function paint(html){$('app').innerHTML=html}
+function theme(){if(data.theme)document.documentElement.dataset.theme=data.theme;document.documentElement.lang=data.lang}
+function countdown(sec,done){clearInterval(timer);const end=Date.now()+sec*1000,tick=()=>{const left=Math.max(0,Math.ceil((end-Date.now())/1000));$('time').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');if(!left){clearInterval(timer);done()}};timer=setInterval(tick,250);tick()}
+const PRE={digits:[[20,60],[40,60],[80,90],[200,300]],binary:[[30,60],[60,90],[150,180],[300,300]],cards:[[1,600],[1,300],[1,120],[2,300]],names:[[6,90],[10,120],[14,150],[24,180]],words:[[10,60],[20,90],[30,120],[50,150]],dates:[[5,60],[10,90],[15,120],[30,200]],random:[[10,60],[20,90],[40,120],[100,240]]};
+let type='digits';
+function home(){clearInterval(timer);theme();const c=data.cfg[type]||{n:PRE[type][0][0],memo:PRE[type][0][1],recall:300,view:'all'},cards=type==='cards',extra=['names','words','dates'].includes(type),[lo,hi]={cards:[1,5],names:[4,30],words:[5,60],dates:[5,30],random:[10,300]}[type]||[10,1000],L=data.lang==='uz';
+const opts=(id,label,list,val)=>`<label>${label}<select id="${id}">${list.map(([v,x])=>`<option value="${v}" ${v===val?'selected':''}>${x}</option>`).join('')}</select></label>`;
+paint(`<nav><button id="lang">${data.lang==='uz'?'English':'O‘zbekcha'}</button><button id="th">${t('theme')}</button><button id="st">${t('stats')}</button></nav><h1>Memory Athlete</h1>
+<div class="pick">${TYPES.map((k,i)=>`<button data-t="${k}" aria-pressed="${k===type}"><b>${['47','01','A♠','ID','Aa','1991','K7#'][i]}</b>${t(k)}</button>`).join('')}</div>
+<label>${t('level')}<select id="lv"><option value="">—</option>${t('levels').map((l,i)=>`<option value="${i}">${l}</option>`).join('')}</select></label>
+<label>${cards?t('decks'):t('len').split(' (')[0]} (${lo}–${hi})<input id="n" type="number" value="${c.n}" min="${lo}" max="${hi}"></label>
+<label>${t('memo')}<input id="memo" type="number" value="${c.memo}" min="5" max="3600"></label>
+<label>${t('recall')}<input id="recall" type="number" value="${c.recall}" min="10" max="7200"></label>
+${type==='names'?opts('pool',L?'Ismlar':'Names',[['first',L?'Faqat ism':'First name'],['full',L?'Ism va familiya':'Full name']],c.pool)+opts('org',L?'Kelib chiqishi':'Origin',[['',L?'Aralash':'Mixed'],['uz',L?'O‘zbek':'Uzbek'],['intl',L?'Xalqaro':'International']],c.org)+opts('dir',L?'Eslash turi':'Recall type',[['fn',L?'Yuzdan ismga':'Face to name'],['nf',L?'Ismdan yuzga':'Name to face']],c.dir):''}${type==='words'?opts('wl',L?'So‘zlar tili':'Word language',[['uz','O‘zbekcha'],['en','English']],c.wl||data.lang)+opts('mix',L?'So‘zlar turi':'Word kind',[['',L?'Aniq narsalar':'Concrete'],['1',L?'Aralash (mavhum ham)':'Mixed with abstract']],c.mix):''}${type==='dates'?opts('dm',L?'Sanalar':'Dates',[['real',L?'Tarixiy voqealar (19 tagacha)':'Historical events (up to 19)'],['made',L?'To‘qima voqealar':'Invented events']],c.dm)+opts('dd',L?'Eslash turi':'Recall type',[['ey',L?'Voqeadan yilga':'Event to year'],['ye',L?'Yildan voqeaga':'Year to event']],c.dd):''}<div ${extra?'hidden':''}><label>${t('view')}<select id="view">${['all','1','2','4','10','40'].map(v=>`<option value="${v}" ${v===c.view?'selected':''}>${v==='all'?t('all'):v}</option>`).join('')}</select></label></div>
+<button class="go" id="go">${t('start')}</button>`);
+if(type==='names')photoPanel();
+$('lang').onclick=()=>{data.lang=data.lang==='uz'?'en':'uz';save();home()};
+$('th').onclick=()=>{const dark=data.theme?data.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;data.theme=dark?'light':'dark';save();home()};
+$('st').onclick=stats;
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{type=b.dataset.t;home()});
+$('lv').onchange=e=>{const p=PRE[type][e.target.value];if(p){$('n').value=p[0];$('memo').value=p[1];if($('pool'))$('pool').value=['first','first','full','full'][e.target.value];if($('mix'))$('mix').value=e.target.value>1?'1':''}};
+$('go').onclick=()=>{const num=id=>{const e=$(id);return Math.min(+e.max,Math.max(+e.min,Math.round(+e.value)||+e.min))};const cfg={n:num('n'),memo:num('memo'),recall:num('recall'),view:$('view').value};for(const k of ['org','pool','dir','wl','mix','dm','dd'])if($(k))cfg[k]=$(k).value;if(type==='words'&&!cfg.mix)cfg.n=Math.min(cfg.n,WORDS[cfg.wl][0].length);data.cfg[type]=cfg;save();type==='names'?ready(cfg):type==='dates'?dateRun(cfg):type==='words'?wordRun(cfg):memorize(cfg)}}
+function memorize(cfg){const target=generate(type,cfg.n),size=cfg.view==='all'?target.length:+cfg.view,began=Date.now();let p=0;
+paint(`<div class="time" id="time"></div><div class="seq" id="seq"></div><div class="row"><button id="pv">${t('prev')}</button><button id="nx">${t('next')}</button><button class="go" id="ok">${t('done')}</button><button id="x">${t('stop')}</button></div>`);
+const show=()=>{const part=target.slice(p,p+size);$('seq').innerHTML=type==='cards'?part.map(face).join(' '):size===target.length?part.join('').match(/.{1,4}/g).join(' '):part.join('');$('pv').disabled=!p;$('nx').disabled=p+size>=target.length};
+const end=()=>recall(cfg,target,Math.min(cfg.memo,(Date.now()-began)/1000));
+$('pv').onclick=()=>{p-=size;show()};$('nx').onclick=()=>{p+=size;show()};$('ok').onclick=end;$('x').onclick=home;show();countdown(cfg.memo,end)}
+function recall(cfg,target,secs){let picked=[];const cards=type==='cards';
+paint(`<div class="time" id="time"></div><h2>${t('type')}</h2>${cards?`<div class="seq" id="seq"></div><div class="row"><button id="undo">${t('undo')}</button></div><div class="deck">${deck().map(c=>`<button data-c="${c}">${face(c)}</button>`).join('')}</div>`:`<textarea id="in" inputmode="${type==='random'?'text':'numeric'}" autocapitalize="characters" spellcheck="false" aria-label="${t('type')}"></textarea>`}<div class="row"><button class="go" id="ok">${t('check')}</button><button id="x">${t('stop')}</button></div>`);
+const end=()=>{clearInterval(timer);result(target,cards?picked:$('in').value.replace(/\s/g,'').toUpperCase().split(''),secs)};
+if(cards){const show=()=>$('seq').innerHTML=picked.map(face).join(' ');document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{if(picked.length<target.length){picked.push(b.dataset.c);show()}});$('undo').onclick=()=>{picked.pop();show()}}
+$('ok').onclick=end;$('x').onclick=home;countdown(cfg.recall,end)}
+function result(target,answer,secs){const s=score(target,answer,secs);data.history.push({type,date:Date.now(),...s});data.history=data.history.slice(-500);save();
+const line=(a,mark)=>a.map((x,i)=>`<span class="${mark&&target[i]!==answer[i]?'bad':''}">${type==='cards'?face(x||'—'):x||'_'}</span>`).join(type==='cards'?' ':'');
+paint(`<h1>${t('res')}: ${s.accuracy}%</h1><p>${t('ok')}: ${s.correct}/${s.total}<br>${t('no')}: ${s.wrong}<br>${t('speed')}: ${s.speed}</p>${saveFail?`<p class="r">${t('save')}</p>`:''}<p>${t('key')}</p><div class="seq">${line(target.map((_,i)=>answer[i]),true)}</div><div class="seq">${line(target)}</div><div class="row"><button class="go" id="h">${t('home')}</button><button id="st">${t('stats')}</button></div>`);
+$('h').onclick=home;$('st').onclick=stats}
+function stats(){const h=data.history;
+paint(`<button id="h">${t('home')}</button><h1>${t('stats')}</h1><p>${t('count')}: ${h.length}<br>${t('streak')}: ${streak(h.map(x=>x.date))}</p>${h.length?`<div class="wrap"><table><tr><th></th><th>${t('count')}</th><th>${t('best')}</th><th>${t('acc')}</th></tr>${TYPES.map(k=>{const a=h.filter(x=>x.type===k);return a.length?`<tr><td>${t(k)}</td><td>${a.length}</td><td>${Math.max(...a.map(x=>x.correct))}</td><td>${Math.round(a.reduce((s,x)=>s+x.accuracy,0)/a.length)}%</td></tr>`:''}).join('')}</table></div><h2>${t('date')}</h2><div class="wrap"><table>${h.slice(-20).reverse().map(x=>`<tr><td>${new Date(x.date).toLocaleDateString('en-GB')}</td><td>${t(x.type)}</td><td>${x.correct}/${x.total}</td><td>${x.accuracy}%</td><td>${x.speed}/min</td></tr>`).join('')}</table></div>`:`<p>${t('empty')}</p>`}`);
+$('h').onclick=home}
+const esc=x=>String(x).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let busy=false;
+const getKey=()=>{try{return localStorage.getItem('pexelsKey')||''}catch(e){return''}};
+async function fetchPortraits(){if(busy)return;const key=($('key').value||getKey()).trim(),L=data.lang==='uz',msg=x=>{if($('pmsg'))$('pmsg').textContent=x};
+if(!key)return msg(L?'Avval API kalitini kiriting.':'Enter your API key first.');busy=true;let added=0;data.portraits=data.portraits||[];
+try{for(const page of[1,2])for(const[g,q]of[['m','adult man face portrait'],['f','adult woman face portrait']]){msg(L?'Yuklanmoqda…':'Loading…');const r=await fetch('https://api.pexels.com/v1/search?orientation=portrait&per_page=80&page='+page+'&query='+encodeURIComponent(q),{headers:{Authorization:key}});if(!r.ok)throw Error(r.status===401?(L?'API kaliti noto‘g‘ri.':'The API key was rejected.'):r.status===429?(L?'So‘rov limiti tugadi, keyinroq urining.':'Rate limit reached. Try later.'):'Pexels: '+r.status);added+=addPortraits(data.portraits,(await r.json()).photos,g)}
+try{localStorage.setItem('pexelsKey',key)}catch(e){}save();busy=false;home();msg(saveFail?t('save'):'+'+added)}catch(e){save();busy=false;msg(e instanceof TypeError?(L?'Pexels bilan bog‘lanib bo‘lmadi. Internetni tekshiring va faylni yuklab olib oching.':'Could not reach Pexels. Check the internet and open the downloaded file, not the claude.ai preview.'):e.message)}}
+function photoPanel(){const L=data.lang==='uz',box=document.createElement('section'),n=(data.portraits||[]).filter(p=>!p.hidden).length;
+box.innerHTML=`<h2>${L?'Portretlar to‘plami':'Portrait collection'}: ${n}</h2><p><a href="https://www.pexels.com" target="_blank" rel="noopener">Photos provided by Pexels</a></p><label>${L?'Pexels API kaliti (faqat shu brauzerda saqlanadi)':'Pexels API key (stored only in this browser)'}<input id="key" type="password" autocomplete="off" placeholder="${getKey()?'••••••••':''}"></label><div class="row"><button id="get">${L?'Portretlarni yuklash':'Get portraits'}</button><button id="forget">${L?'Kalitni o‘chirish':'Remove key'}</button></div><p id="pmsg" role="status"></p>`;
+$('app').append(box);$('get').onclick=fetchPortraits;$('forget').onclick=()=>{try{localStorage.removeItem('pexelsKey')}catch(e){}home()}}
+const portrait=p=>`<img src="${esc(p.src)}" alt="" style="width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:8px">`;
+const loads=p=>new Promise(ok=>{const i=new Image(),end=v=>{clearTimeout(tm);ok(v)},tm=setTimeout(()=>end(false),10000);i.onload=()=>end(true);i.onerror=()=>end(false);i.src=p.src});
+async function ready(cfg){const L=data.lang==='uz',bad=new Set(),good=new Set();$('go').disabled=true;$('pmsg').textContent=L?'Rasmlar tekshirilmoqda…':'Checking images…';
+for(let round=0;round<10;round++){const pick=choose((data.portraits||[]).filter(p=>!bad.has(p.id)),cfg.n,cfg.pool==='full',cfg.org);await Promise.all(pick.filter(p=>!good.has(p.id)).map(async p=>(await loads(p)?good:bad).add(p.id)));if(!$('go'))return;if(pick.every(p=>good.has(p.id))){if(pick.length>=4)return names(cfg,pick);break}}
+$('go').disabled=false;$('pmsg').textContent=L?'Rasmlar yetarli emas yoki ochilmadi. Portretlarni yuklang va internetni tekshiring.':'Not enough images loaded. Get portraits and check your connection.'}
+const grid=x=>`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;text-align:center">${x}</div>`;
+function study(cfg,body,next){const began=Date.now(),end=()=>next(Math.min(cfg.memo,(Date.now()-began)/1000));paint(`<div class="time" id="time"></div>${body}<div class="row"><button class="go" id="ok">${t('done')}</button><button id="x">${t('stop')}</button></div>`);$('ok').onclick=end;$('x').onclick=home;countdown(cfg.memo,end)}
+function answer(cfg,body,collect){paint(`<div class="time" id="time"></div>${body}<div class="row"><button class="go" id="ok">${t('check')}</button><button id="x">${t('stop')}</button></div>`);const end=()=>{clearInterval(timer);collect()};$('ok').onclick=end;$('x').onclick=home;countdown(cfg.recall,end)}
+function finish(target,given,secs,review){const s=score(target,given,secs);data.history.push({type,date:Date.now(),...s});data.history=data.history.slice(-500);save();
+paint(`<h1>${t('res')}: ${s.accuracy}%</h1><p>${t('ok')}: ${s.correct}/${s.total}<br>${t('no')}: ${s.wrong}<br>${t('speed')}: ${s.speed}</p>${saveFail?`<p class="r">${t('save')}</p>`:''}${review}<div class="row"><button class="go" id="h">${t('home')}</button><button id="st">${t('stats')}</button></div>`);$('h').onclick=home;$('st').onclick=stats}
+function dateRun(cfg){const list=dates(cfg.n,cfg.dm,data.lang),L=data.lang==='uz',ye=cfg.dd!=='ye';
+study(cfg,`<table>${list.map(x=>`<tr><th>${x.year}</th><td style="white-space:normal">${x.text}</td></tr>`).join('')}</table>`,secs=>{const q=shuffle([...list]),o=shuffle([...list]);
+answer(cfg,q.map((x,i)=>ye?`<label>${x.text}<input data-a="${i}" inputmode="numeric" placeholder="${L?'Yil':'Year'}"></label>`:`<label>${x.year}<select data-a="${i}"><option value="">?</option>${o.map(v=>`<option>${v.text}</option>`).join('')}</select></label>`).join(''),()=>{const given=[...document.querySelectorAll('[data-a]')].map(e=>e.value.trim()),target=q.map(x=>ye?x.year:x.text);
+finish(target,given,secs,`<ul>${q.map((x,i)=>`<li class="${given[i]===target[i]?'':'bad'}">${given[i]===target[i]?'✓':'✗'} ${x.year}: ${x.text}</li>`).join('')}</ul>`)})})}
+function names(cfg,pick){const list=pick.map(p=>{p.used++;return{...p,id:String(p.id),name:esc(cfg.pool==='full'?p.first+' '+p.last:p.first)}});save();
+study(cfg,grid(list.map(p=>`<div>${portrait(p)}<br><b>${p.name}</b></div>`).join('')),secs=>{const q=shuffle([...list]),faces=shuffle([...list]),nf=cfg.dir==='nf';
+const body=nf?grid(faces.map((p,i)=>`<div>${portrait(p)}<br>№${i+1}</div>`).join(''))+q.map((p,i)=>`<label>${p.name}<select data-a="${i}"><option value="">№ ?</option>${faces.map((f,j)=>`<option value="${f.id}">№${j+1}</option>`).join('')}</select></label>`).join(''):grid(q.map((p,i)=>`<div>${portrait(p)}<input data-a="${i}" style="width:100%" autocomplete="off"></div>`).join(''));
+answer(cfg,body,()=>{const given=[...document.querySelectorAll('[data-a]')].map(e=>nf?e.value:norm(e.value)),target=q.map(p=>nf?p.id:norm(p.name));
+finish(target,given,secs,grid(q.map((p,i)=>`<div>${portrait(p)}<br><span class="${given[i]===target[i]?'':'bad'}">${given[i]===target[i]?'✓':'✗'} ${p.name}</span><br><small><a href="${esc(p.url)}" target="_blank" rel="noopener">Photo: ${esc(p.by)}, Pexels</a></small><br><button data-hide="${p.id}">${data.lang==='uz'?'Rasmni olib tashlash':'Remove photo'}</button></div>`).join('')));document.querySelectorAll('[data-hide]').forEach(b=>b.onclick=()=>{data.portraits.find(p=>String(p.id)===b.dataset.hide).hidden=true;save();b.disabled=true})})})}
+function wordRun(cfg){const list=words(cfg.n,cfg.wl,cfg.mix);study(cfg,`<ol class="seq" style="text-align:left;padding-left:60px;font-size:1.3rem">${list.map(w=>`<li>${w}</li>`).join('')}</ol>`,secs=>{
+answer(cfg,`<h2>${data.lang==='uz'?'Har qatorga bitta so‘z yozing. Unutilgan so‘z qatorini bo‘sh qoldiring.':'One word per line. Leave a blank line for a forgotten word.'}</h2><textarea id="in" autocapitalize="off" spellcheck="false"></textarea>`,()=>{const given=$('in').value.split('\n').map(norm),target=list.map(norm);
+finish(target,given,secs,`<ol>${list.map((w,i)=>`<li class="${given[i]===target[i]?'':'bad'}">${given[i]===target[i]?'✓':'✗'} ${w}</li>`).join('')}</ol>`)})})}
+home();
+</script></body></html>
